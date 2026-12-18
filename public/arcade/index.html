@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5f0">
+<title>Developer Arcade · Abdul Ahadh</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #171a1f;
+  --muted: #5d584f;
+  --accent: #9b4716;
+  --line: #e5ddd1;
+  --paper: #f7f5f0;
+  font-family: system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, a:focus-visible { outline: 3px solid #2360ac; outline-offset: 3px; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+main { width: min(960px, calc(100% - 32px)); margin: 40px auto; }
+header { margin: 0 0 25px; }
+header a { font-size: .92rem; font-weight: 650; }
+h1 { font: 700 clamp(2.5rem, 7vw, 4.8rem)/1 Georgia, serif; letter-spacing: -.055em; margin: 18px 0 8px; }
+h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: -.03em; }
+p { line-height: 1.55; }
+header p, .instructions, .record { color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+nav button, .action { border: 1px solid var(--line); border-radius: 999px; background: white; padding: 9px 15px; color: var(--ink); font-weight: 650; }
+nav button[aria-pressed="true"], .action { border-color: var(--ink); background: var(--ink); color: white; }
+.panel { padding: clamp(16px, 4vw, 34px); background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 14px 36px #2615040d; }
+.chess-layout { display: grid; grid-template-columns: minmax(0, 390px) 1fr; align-items: start; gap: clamp(14px, 4vw, 35px); margin-top: 16px; }
+#board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-radius: 10px; overflow: hidden; border: 1px solid #704730; }
+.square { position: relative; display: grid; place-content: center; aspect-ratio: 1; padding: 0; border: 0; color: #201912; background: #f1ddbc; font-family: "DejaVu Sans", "Segoe UI Symbol", sans-serif; font-size: clamp(1.2rem, 5vw, 2.4rem); line-height: 1; }
+.square.dark { background: #b78462; }
+.square[aria-pressed="true"], .square:focus-visible { z-index: 1; outline: 3px solid #164c85; outline-offset: -3px; }
+.square small { position: absolute; bottom: 2px; right: 3px; font: 700 clamp(.46rem, 1.45vw, .64rem)/1 system-ui, sans-serif; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.status { min-height: 2.5rem; margin: 14px 0 0; font-weight: 650; }
+.record { margin: 8px 0 0; font-size: .93rem; }
+#memory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 480px; }
+.memory-card { aspect-ratio: 1.15; border: 1px solid #8e4721; border-radius: 12px; color: #fff; background: #984719; font-size: clamp(1.2rem, 5vw, 2.1rem); font-weight: 750; }
+.memory-card[data-open="true"] { background: #f6e6d0; color: var(--ink); }
+.memory-card[data-matched="true"] { background: #dceddc; color: #173b27; border-color: #698a72; }
+#reaction-target { width: min(100%, 500px); min-height: 132px; padding: 18px; border: 0; border-radius: 16px; background: #292d35; color: white; font-weight: 750; font-size: 1.25rem; }
+#reaction-target[data-phase="wait"] { background: #8d3e16; }
+#reaction-target[data-phase="go"] { background: #1a6542; }
+@media (max-width: 600px) {
+  main { margin-top: 24px; }
+  .chess-layout { grid-template-columns: minmax(0, 1fr); }
+  #board { width: min(100%, 390px); }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="https://my-potfolio-2-0.vercel.app/">← Abdul Ahadh’s portfolio</a>
+    <h1>Developer Arcade</h1>
+    <p>Three quick games for your next break.</p>
+  </header>
+  <nav aria-label="Games">
+    <button type="button" data-game="chess" aria-controls="chess" aria-pressed="true">Chess Puzzles</button>
+    <button type="button" data-game="memory" aria-controls="memory" aria-pressed="false">Memory Match</button>
+    <button type="button" data-game="reaction" aria-controls="reaction" aria-pressed="false">Reaction Time</button>
+  </nav>
+  <section class="panel" id="chess" aria-labelledby="chess-title">
+    <h2 id="chess-title">Mate in One</h2>
+    <p class="instructions">White to move. Select a white piece, then choose the square that delivers checkmate.</p>
+    <div class="chess-layout">
+      <div id="board" role="group" aria-label="Chessboard"></div>
+      <div>
+        <p class="record" id="puzzle-progress"></p>
+        <p class="status" id="chess-status" role="status"></p>
+        <div class="controls">
+          <button class="action" type="button" id="chess-hint">Hint</button>
+          <button class="action" type="button" id="chess-next">Next puzzle</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="memory" aria-labelledby="memory-title" hidden>
+    <h2 id="memory-title">Memory Match</h2>
+    <p class="instructions">Turn over two cards at a time. Find all six pairs in as few turns as possible.</p>
+    <div id="memory-grid" role="group" aria-label="Twelve memory cards"></div>
+    <p class="status" id="memory-status" role="status"></p>
+    <p class="record" id="memory-best"></p>
+    <div class="controls"><button class="action" type="button" id="memory-restart">Shuffle cards</button></div>
+  </section>
+  <section class="panel" id="reaction" aria-labelledby="reaction-title" hidden>
+    <h2 id="reaction-title">Reaction Time</h2>
+    <p class="instructions">Start a round and wait for “Go!”. Tap or press Enter or Space as soon as it appears.</p>
+    <button type="button" id="reaction-target">Start round</button>
+    <p class="status" id="reaction-status" role="status"></p>
+    <p class="record" id="reaction-best"></p>
+  </section>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const gameButtons = [...document.querySelectorAll('[data-game]')];
+
+function readBest(game) {
+  try {
+    const value = Number(localStorage.getItem('abdul-arcade:' + game));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function recordBest(game, score, previous) {
+  const best = previous === null ? score : Math.min(score, previous);
+  try {
+    localStorage.setItem('abdul-arcade:' + game, String(best));
+  } catch {
+    // Keep the record for this visit when browser storage is unavailable.
+  }
+  return best;
+}
+
+const pieces = {
+  K: ['♔', 'White king'], Q: ['♕', 'White queen'], R: ['♖', 'White rook'],
+  B: ['♗', 'White bishop'], k: ['♚', 'Black king'], p: ['♟', 'Black pawn'],
+};
+const puzzles = [
+  { fen: '7k/8/5KQ1/8/8/8/8/8', from: 'g6', to: 'g7', solution: 'Qg7#',
+    hint: 'The queen can give a check from a square protected by the white king.' },
+  { fen: '7k/6pp/8/8/8/8/8/4R1K1', from: 'e1', to: 'e8', solution: 'Re8#',
+    hint: 'Black’s own pawns prevent the king from leaving the back rank.' },
+  { fen: '7k/6pp/8/8/2B5/8/6Q1/6K1', from: 'g2', to: 'a8', solution: 'Qa8#',
+    hint: 'Look for a long diagonal that lets the queen reach the back rank.' },
+];
+const chessBoard = byId('board');
+const chessStatus = byId('chess-status');
+const nextPuzzle = byId('chess-next');
+const hintButton = byId('chess-hint');
+const solved = new Set();
+const files = 'abcdefgh';
+let puzzleIndex = 0;
+let selectedSquare = '';
+let position = {};
+
+function loadPuzzle() {
+  position = {};
+  selectedSquare = '';
+  const puzzle = puzzles[puzzleIndex];
+  puzzle.fen.split('/').forEach((row, rankIndex) => {
+    let fileIndex = 0;
+    for (const token of row) {
+      if (token >= '1' && token <= '8') {
+        fileIndex += Number(token);
+      } else {
+        position[files[fileIndex] + (8 - rankIndex)] = token;
+        fileIndex++;
+      }
+    }
+  });
+  if (solved.has(puzzleIndex)) makeWinningMove(puzzle);
+  chessStatus.textContent = solved.has(puzzleIndex) ? 'Solved · ' + puzzle.solution : 'Find the checkmating move.';
+  updateChess();
+}
+
+function makeWinningMove(puzzle) {
+  position[puzzle.to] = position[puzzle.from];
+  delete position[puzzle.from];
+  selectedSquare = '';
+}
+
+function updateChess(focusSquare) {
+  chessBoard.replaceChildren();
+  for (let rank = 8; rank >= 1; rank--) {
+    for (let file = 0; file < files.length; file++) {
+      const square = files[file] + rank;
+      const piece = pieces[position[square]];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = (rank + file) % 2 ? 'square dark' : 'square';
+      button.dataset.square = square;
+      button.tabIndex = square === (focusSquare || 'a8') ? 0 : -1;
+      button.setAttribute('aria-label', square + ', ' + (piece ? piece[1] : 'empty'));
+      button.setAttribute('aria-pressed', String(selectedSquare === square));
+      button.textContent = piece ? piece[0] : '';
+      if (rank === 1 || file === 0) {
+        const label = document.createElement('small');
+        label.setAttribute('aria-hidden', 'true');
+        label.textContent = rank === 1 && file === 0 ? square : rank === 1 ? files[file] : rank;
+        button.append(label);
+      }
+      chessBoard.append(button);
+    }
+  }
+  byId('puzzle-progress').textContent =
+    'Puzzle ' + (puzzleIndex + 1) + ' of ' + puzzles.length + ' · ' + solved.size + ' solved';
+  hintButton.disabled = solved.has(puzzleIndex);
+  if (focusSquare) chessBoard.querySelector('[data-square="' + focusSquare + '"]').focus({ preventScroll: true });
+}
+
+chessBoard.addEventListener('click', (event) => {
+  const square = event.target.closest('[data-square]')?.dataset.square;
+  if (!square || solved.has(puzzleIndex)) return;
+  const puzzle = puzzles[puzzleIndex];
+  const piece = position[square];
+  if (piece && piece === piece.toUpperCase()) {
+    selectedSquare = selectedSquare === square ? '' : square;
+    chessStatus.textContent = selectedSquare ? pieces[piece][1] + ' selected. Choose a destination.' : 'Selection cleared.';
+  } else if (selectedSquare === puzzle.from && square === puzzle.to) {
+    makeWinningMove(puzzle);
+    solved.add(puzzleIndex);
+    chessStatus.textContent = puzzle.solution + ' · Checkmate!' + (solved.size === puzzles.length ? ' All puzzles solved.' : '');
+  } else if (selectedSquare) {
+    selectedSquare = '';
+    chessStatus.textContent = 'That move does not solve the puzzle. Try again.';
+  } else {
+    chessStatus.textContent = 'Select a white piece first.';
+  }
+  updateChess(square);
+});
+chessBoard.addEventListener('keydown', (event) => {
+  const shifts = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const shift = shifts[event.key];
+  const square = event.target.dataset.square;
+  if (!shift || !square) return;
+  event.preventDefault();
+  const file = files.indexOf(square[0]) + shift[0];
+  const rank = Number(square[1]) + shift[1];
+  if (file < 0 || file >= files.length || rank < 1 || rank > 8) return;
+  const next = chessBoard.querySelector('[data-square="' + files[file] + rank + '"]');
+  chessBoard.querySelector('[tabindex="0"]').tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus({ preventScroll: true });
+});
+hintButton.addEventListener('click', () => {
+  chessStatus.textContent = puzzles[puzzleIndex].hint;
+});
+nextPuzzle.addEventListener('click', () => {
+  puzzleIndex = (puzzleIndex + 1) % puzzles.length;
+  loadPuzzle();
+});
+
+const memoryGrid = byId('memory-grid');
+const memoryStatus = byId('memory-status');
+const symbols = ['A', 'B', 'C', 'D', 'E', 'F'];
+let memoryBest = readBest('memory');
+let memoryTurns = 0;
+let memoryMatches = 0;
+let firstCard = null;
+let flipTimeout = null;
+
+function showMemoryBest() {
+  byId('memory-best').textContent = memoryBest === null ? 'No personal best yet.' :
+    'Personal best · ' + memoryBest + ' turns';
+}
+
+function setCard(card, open, matched = false) {
+  card.dataset.open = String(open);
+  card.dataset.matched = String(matched);
+  card.textContent = open ? card.dataset.symbol : '?';
+  card.setAttribute('aria-label', 'Card ' + card.dataset.index +
+    (open ? ', ' + card.dataset.symbol : ', face down') + (matched ? ', matched' : ''));
+}
+
+function startMemory() {
+  clearTimeout(flipTimeout);
+  flipTimeout = null;
+  firstCard = null;
+  memoryTurns = 0;
+  memoryMatches = 0;
+  const deck = [...symbols, ...symbols];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  memoryGrid.replaceChildren(...deck.map((symbol, index) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'memory-card';
+    card.dataset.index = String(index + 1);
+    card.dataset.symbol = symbol;
+    setCard(card, false);
+    return card;
+  }));
+  memoryStatus.textContent = 'Choose your first card.';
+  showMemoryBest();
+}
+
+memoryGrid.addEventListener('click', (event) => {
+  const card = event.target.closest('.memory-card');
+  if (!card || flipTimeout !== null || card.dataset.open === 'true') return;
+  setCard(card, true);
+  if (!firstCard) {
+    firstCard = card;
+    memoryStatus.textContent = 'Card ' + card.dataset.symbol + ' revealed. Choose a second card.';
+    return;
+  }
+  const previous = firstCard;
+  firstCard = null;
+  memoryTurns++;
+  if (previous.dataset.symbol === card.dataset.symbol) {
+    for (const match of [previous, card]) setCard(match, true, true);
+    memoryMatches++;
+    if (memoryMatches === symbols.length) {
+      memoryBest = recordBest('memory', memoryTurns, memoryBest);
+      memoryStatus.textContent = 'All six pairs found in ' + memoryTurns + ' turns.';
+      showMemoryBest();
+    } else {
+      memoryStatus.textContent = 'Pair found · ' + memoryMatches + ' of ' + symbols.length + ' pairs.';
+    }
+  } else {
+    memoryStatus.textContent = 'Cards ' + previous.dataset.symbol + ' and ' + card.dataset.symbol + ' do not match.';
+    flipTimeout = setTimeout(() => {
+      for (const mismatch of [previous, card]) setCard(mismatch, false);
+      flipTimeout = null;
+    }, 850);
+  }
+});
+byId('memory-restart').addEventListener('click', startMemory);
+
+const reactionTarget = byId('reaction-target');
+const reactionStatus = byId('reaction-status');
+let reactionBest = readBest('reaction');
+let reactionTimer;
+let goTime;
+
+function showReactionBest() {
+  byId('reaction-best').textContent = reactionBest === null ? 'No personal best yet.' :
+    'Personal best · ' + reactionBest + ' ms';
+}
+
+function setReactionPhase(phase, label) {
+  reactionTarget.dataset.phase = phase;
+  reactionTarget.textContent = label;
+}
+
+function resetReaction() {
+  clearTimeout(reactionTimer);
+  setReactionPhase('idle', 'Start round');
+  reactionStatus.textContent = '';
+}
+
+reactionTarget.addEventListener('click', () => {
+  switch (reactionTarget.dataset.phase) {
+    case 'wait':
+      resetReaction();
+      reactionStatus.textContent = 'Too soon. Start another round and wait for “Go!”.';
+      break;
+    case 'go': {
+      const score = Math.max(1, Math.round(performance.now() - goTime));
+      reactionBest = recordBest('reaction', score, reactionBest);
+      setReactionPhase('idle', 'Play again');
+      reactionStatus.textContent = 'Your time · ' + score + ' ms';
+      showReactionBest();
+      break;
+    }
+    default:
+      setReactionPhase('wait', 'Wait…');
+      reactionStatus.textContent = 'Wait for “Go!”.';
+      reactionTimer = setTimeout(() => {
+        goTime = performance.now();
+        setReactionPhase('go', 'Go!');
+        reactionStatus.textContent = 'Go!';
+      }, 1200 + Math.random() * 2400);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && reactionTarget.dataset.phase !== 'idle') resetReaction();
+});
+
+function selectGame(game) {
+  for (const button of gameButtons) {
+    const active = button.dataset.game === game;
+    button.setAttribute('aria-pressed', String(active));
+    byId(button.dataset.game).hidden = !active;
+  }
+  if (game !== 'reaction' && reactionTarget.dataset.phase !== 'idle') resetReaction();
+}
+gameButtons.forEach((button) => {
+  button.addEventListener('click', () => selectGame(button.dataset.game));
+});
+loadPuzzle();
+startMemory();
+resetReaction();
+showReactionBest();
+const requestedGame = new URLSearchParams(location.search).get('game');
+selectGame(gameButtons.some((button) => button.dataset.game === requestedGame) ? requestedGame : 'chess');
+</script>
+</body>
+</html>
