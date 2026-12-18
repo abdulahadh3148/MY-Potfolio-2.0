@@ -4,7 +4,8 @@ import { FiGithub as Github } from "react-icons/fi";
 
 import "./Projects.css";
 
-import erangaDrivingImg from "../assets/images/eranga_driving.png";
+import fiveRosePosImg from "../assets/images/5rose-pos.webp";
+import erangaDrivingImg from "../assets/images/eranga-driving-new.webp";
 import jamiulAzharImg from "../assets/images/jamiul_azhar.png";
 import sparkleSalonImg from "../assets/images/sparkle_salon.png";
 import abdulPortfolioImg from "../assets/images/abdul_portfolio.png";
@@ -12,22 +13,28 @@ import abdulPortfolioImg from "../assets/images/abdul_portfolio.png";
 const projects = [
   {
     number: "01",
-    title: "Eranga Driving School",
-    subtitle: "Digital Management Platform",
+    title: "5ROSE Cool Spot",
+    subtitle: "Point of Sale & Customer Feedback",
     description:
-      "A full-stack digital platform designed to manage students, instructors, practical classes, payments, progress tracking, mock theory tests and notifications for a driving school.",
-    tags: [
-      "React.js",
-      "Node.js",
-      "Express.js",
-      "Firebase",
-    ],
-    github:
-      "https://github.com/abdulahadh3148/Eranga-Driving-School-Management-Platform",
-    image: erangaDrivingImg,
+      "Built for a juice bar in Kurunegala. Staff can bill orders, issue receipts, update products and categories, moderate customer feedback, and review daily sales totals from one admin dashboard.",
+    tags: ["PHP", "Laravel 13", "Blade", "Tailwind CSS 4", "Vite", "SQLite"],
+    github: "https://github.com/abdulahadh3148/5rose-feedback-saas",
+    image: fiveRosePosImg,
+    imageAlt: "5ROSE Cool Spot POS overview with a menu item and checkout illustration",
   },
   {
     number: "02",
+    title: "Eranga Driving School",
+    subtitle: "Booking & Content Management Platform",
+    description:
+      "Learners can browse courses and prices, request lessons online, and contact the school on WhatsApp. An admin dashboard lets staff manage course pricing, booking requests, offers, gallery images, and website content.",
+    tags: ["React", "Node.js", "Express", "PostgreSQL", "Prisma", "Tailwind CSS", "Vite"],
+    github: "https://github.com/abdulahadh3148/ErangaDrivingNew",
+    image: erangaDrivingImg,
+    imageAlt: "Eranga Driving School course browsing and lesson booking website",
+  },
+  {
+    number: "03",
     title: "Jamiul Azhar Mosque",
     subtitle: "Community Web Platform",
     description:
@@ -42,7 +49,7 @@ const projects = [
     image: jamiulAzharImg,
   },
   {
-    number: "03",
+    number: "04",
     title: "Sparkle Salon",
     subtitle: "Beauty & Wellness Platform",
     description:
@@ -57,7 +64,7 @@ const projects = [
     image: sparkleSalonImg,
   },
   {
-    number: "04",
+    number: "05",
     title: "Abdul Ahadh — Portfolio 2.0",
     subtitle: "Personal Developer Platform",
     description:
@@ -76,7 +83,7 @@ const projects = [
   },
 ];
 
-function ProjectVisual({ image, title, isCurrentSite }) {
+function ProjectVisual({ image, imageAlt, title, isCurrentSite }) {
   return (
     <div className="project-mockup">
       <div className="mockup-window">
@@ -98,7 +105,7 @@ function ProjectVisual({ image, title, isCurrentSite }) {
 
         <img 
           src={image} 
-          alt={title} 
+          alt={imageAlt ?? title}
           style={{ width: '100%', height: 'auto', display: 'block' }} 
         />
       </div>
@@ -253,6 +260,7 @@ function Projects() {
                 >
                   <ProjectVisual
                     image={project.image}
+                    imageAlt={project.imageAlt}
                     title={project.title}
                     isCurrentSite={project.isCurrentSite}
                   />
